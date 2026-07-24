@@ -135,9 +135,12 @@ def handle_message(message):
         history.append({"role": "assistant", "content": reply})
         history_store[user_id] = history
         bot.reply_to(message, reply)
-    except Exception as e:
-        print("Ошибка:", e)
-        bot.reply_to(message, "Ева: Что-то пошло не так 😅. Попробуй ещё раз.")
+except Exception as e:
+    import sys, traceback
+    sys.stderr.write(f"ОШИБКА: {e}\n")
+    sys.stderr.write(f"ТИП: {type(e).__name__}\n")
+    traceback.print_exc(file=sys.stderr)
+    bot.reply_to(message, "Ева: Что-то пошло не так 😅. Попробуй ещё раз.")
 
 # ====== FLASK-ПРИЛОЖЕНИЕ ДЛЯ ВЕБХУКА ======
 app = flask.Flask(__name__)
