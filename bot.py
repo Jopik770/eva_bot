@@ -3,10 +3,10 @@ from openai import OpenAI
 from datetime import datetime, timezone, timedelta
 import os
 import flask
-import json
 import sys
+import traceback
 
-# ====== ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ (ЭТО ЗАМЕНИТЕ В НАСТРОЙКАХ RENDER) ======
+# ====== ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ ======
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
 
@@ -107,7 +107,7 @@ def handle_message(message):
     user_text = message.text
 
     if user_text == "/start":
-        bot.reply_to(message, "Ева: Привет! Я Ева 🤗. Рада познакомиться! Если хочешь поговорить с Алисой — просто скажи.")
+        bot.reply_to(message, "Ева: Привет! Я Ева 🤗. Рада познакомиться!")
         return
 
     if user_id not in history_store:
@@ -135,12 +135,11 @@ def handle_message(message):
         history.append({"role": "assistant", "content": reply})
         history_store[user_id] = history
         bot.reply_to(message, reply)
-except Exception as e:
-    import sys, traceback
-    sys.stderr.write(f"ОШИБКА: {e}\n")
-    sys.stderr.write(f"ТИП: {type(e).__name__}\n")
-    traceback.print_exc(file=sys.stderr)
-    bot.reply_to(message, "Ева: Что-то пошло не так 😅. Попробуй ещё раз.")
+    except Exception as e:
+        sys.stderr.write(f"ОШИБКА: {e}\n")
+        sys.stderr.write(f"ТИП: {type(e).__name__}\n")
+        traceback.print_exc(file=sys.stderr)
+        bot.reply_to(message, "Ева: Что-то пошло не так 😅. Попробуй ещё раз.")
 
 # ====== FLASK-ПРИЛОЖЕНИЕ ДЛЯ ВЕБХУКА ======
 app = flask.Flask(__name__)
