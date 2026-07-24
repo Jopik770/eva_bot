@@ -19,7 +19,7 @@ client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=OPENROUTER_API_KEY,
 )
-MODEL_NAME = "venice/venice-uncensored"
+MODEL_NAME = "nousresearch/hermes-3-llama-3.1-405b:free"
 
 # ====== ВАШ ПОЛНЫЙ ПРОМТ (вставлен целиком) ======
 SYSTEM_PROMPT = """
