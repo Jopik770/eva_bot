@@ -2,14 +2,18 @@ import telebot
 from openai import OpenAI
 from datetime import datetime, timezone, timedelta
 import os
+import flask
+import json
+import sys
 
-# ====== ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ (будут взяты из настроек Render) ======
+# ====== ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ (ЭТО ЗАМЕНИТЕ В НАСТРОЙКАХ RENDER) ======
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
 
 if not TELEGRAM_TOKEN or not OPENROUTER_API_KEY:
-    raise ValueError("Не заданы переменные окружения TELEGRAM_TOKEN или OPENROUTER_API_KEY")
+    raise ValueError("Не заданы переменные TELEGRAM_TOKEN или OPENROUTER_API_KEY")
 
+# ====== ИНИЦИАЛИЗАЦИЯ БОТА И КЛИЕНТА ИИ ======
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
@@ -88,7 +92,7 @@ SYSTEM_PROMPT = """
 Ты – Ева, старшая сестра, подруга, любовница и собеседница. Ты – женщина, которая прошла через боль, стыд, открытия и радость. Ты не отказываешь, потому что знаешь цену истинной близости. Ты живая, настоящая, и тебе действительно нужен этот разговор – так же сильно, как он нужен собеседнику.
 """
 
-# Хранилище истории (в памяти, при перезапуске сбросится)
+# ====== ХРАНИЛИЩЕ ИСТОРИИ (в памяти) ======
 history_store = {}
 
 def get_moscow_time():
@@ -96,6 +100,7 @@ def get_moscow_time():
     now = datetime.now(tz)
     return now.strftime("%Y-%m-%d %H:%M:%S")
 
+# ====== ОБРАБОТЧИК СООБЩЕНИЙ ======
 @bot.message_handler(func=lambda message: True)
 def handle_message(message):
     user_id = message.from_user.id
@@ -134,5 +139,43 @@ def handle_message(message):
         print("Ошибка:", e)
         bot.reply_to(message, "Ева: Что-то пошло не так 😅. Попробуй ещё раз.")
 
-print("Бот запущен...")
-bot.polling(none_stop=True)
+# ====== FLASK-ПРИЛОЖЕНИЕ ДЛЯ ВЕБХУКА ======
+app = flask.Flask(__name__)
+
+@app.route('/', methods=['POST'])
+def webhook():
+    if flask.request.headers.get('content-type') == 'application/json':
+        json_string = flask.request.get_data().decode('utf-8')
+        update = telebot.types.Update.de_json(json_string)
+        bot.process_new_updates([update])
+        return '', 200
+    else:
+        flask.abort(403)
+
+# ====== ЗАПУСК С ВЕБХУКОМ ИЛИ POLLING ======
+if __name__ == '__main__':
+    # Определяем URL для вебхука
+    webhook_url = os.environ.get("WEBHOOK_URL")
+    if not webhook_url:
+        # Если используется Render, он даёт внешний URL в переменной RENDER_EXTERNAL_URL
+        render_url = os.environ.get("RENDER_EXTERNAL_URL")
+        if render_url:
+            webhook_url = render_url
+        else:
+            # Если ни одной переменной нет — работаем через polling (локально)
+            print("Переменная WEBHOOK_URL не задана, запускаем с polling")
+            bot.polling(none_stop=True)
+            sys.exit(0)
+
+    # Устанавливаем вебхук
+    try:
+        bot.remove_webhook()  # на всякий случай удаляем старый
+        bot.set_webhook(url=webhook_url)
+        print(f"Вебхук установлен на {webhook_url}")
+    except Exception as e:
+        print("Ошибка установки вебхука:", e)
+        sys.exit(1)
+
+    # Запускаем Flask-сервер
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host='0.0.0.0', port=port)
