@@ -6,7 +6,7 @@ import re
 import sys
 
 # ====== НАСТРОЙКИ ======
-TELEGRAM_TOKEN = "ТВОЙ_ТОКЕН_ОТ_BOTFATHER"  # ⚠️ ЗАМЕНИ НА СВОЙ ТОКЕН
+TELEGRAM_TOKEN = "8976184262:AAGx7PSieYbvNkoE75ps258U1Ohh91SPqkw"  
 
 # Подключение к локальной модели через Ollama
 client = OpenAI(
